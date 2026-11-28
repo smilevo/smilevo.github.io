@@ -4,8 +4,16 @@ import { usePathname } from 'next/navigation';
 const links = [
   ['/', 'Home'],
   ['/team/', 'Team'],
+  ['/research/', 'Research'],
   ['/publications/', 'Publications'],
   ['/news/', 'News'],
+  ['/social/', 'Social media'],
+  ['/events/', 'Events'],
+  ['/funding/', 'Funding'],
+  ['/teaching/', 'Teaching'],
+  ['/service/', 'Service'],
+  ['/software/', 'Software'],
+  ['/resources/', 'Resources'],
   ['/join/', 'Join us'],
 ];
 export default function Navigation({ extraLinks = [] }) {

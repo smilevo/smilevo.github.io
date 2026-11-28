@@ -1,5 +1,6 @@
 import NewsList from '@/components/news-list';
 import Link from 'next/link';
+import Script from 'next/script';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import { papers, safeUrl, awards, projects, news } from '@/lib/content';
@@ -17,13 +18,23 @@ export async function generateMetadata({ params }) {
   return {
     title: p?.title || 'Publication',
     alternates: { canonical: `/publications/${id}/` },
-    other: p ? { citation_title: p.title, citation_publication_date: String(p.year) } : {},
+    other: p
+      ? {
+          citation_title: p.title,
+          citation_publication_date: String(p.year),
+          ...(p.doi ? { citation_doi: p.doi } : {}),
+          ...(p.volume ? { citation_volume: p.volume } : {}),
+          ...(p.issue ? { citation_issue: p.issue } : {}),
+          ...(p.publisher ? { citation_publisher: p.publisher } : {}),
+        }
+      : {},
   };
 }
 export default async function Publication({ params }) {
   const { id } = await params;
   const p = papers.find((p) => p.id === id);
   if (!p) notFound();
+  const bareDoi = p.doi ? p.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '') : '';
   const doi = p.doi ? (/^https?:\/\//.test(p.doi) ? p.doi : `https://doi.org/${p.doi}`) : '';
   const updates = relatedNews(news, 'publicationIds', p.id, { awards, projects });
   return (
@@ -38,6 +49,17 @@ export default async function Publication({ params }) {
         </div>
         <h1 className="paper-title">{p.title}</h1>
         <p>{p.authorNames?.join(', ') || p.authors}</p>
+        {(p.volume || p.pages || p.publisher) && (
+          <p className="paper-citation">
+            {[
+              p.volume && `Vol. ${p.volume}${p.issue ? `(${p.issue})` : ''}`,
+              p.pages && `pp. ${p.pages}`,
+              p.publisher,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
         {p.award && <div className="award">{p.award}</div>}
         <div className="hero-links">
           {p.pdf && (
@@ -51,13 +73,45 @@ export default async function Publication({ params }) {
           {safeUrl(p.code) && <a href={safeUrl(p.code)}>Code</a>}
           {safeUrl(p.url) && <a href={safeUrl(p.url)}>Website</a>}
         </div>
+        {bareDoi && !/^10\.48550\//.test(bareDoi) && (
+          <>
+            <span
+              className="__dimensions_badge_embed__ paper-badge"
+              data-doi={bareDoi}
+              data-style="small_rectangle"
+              data-legend="always"
+              data-hide-zero-citations="true"
+            />
+            <Script src="https://badge.dimensions.ai/badge.js" strategy="afterInteractive" />
+          </>
+        )}
       </header>
       {p.image && (
-        <img className="detail-image" src={p.image} alt={`Research illustration for ${p.title}`} />
+        <figure className="graphical-abstract">
+          <img src={p.image} alt={`Graphical abstract for ${p.title}`} />
+          <figcaption>
+            Graphical abstract
+            {p.imageSource === 'generated' ? ' (illustration generated from the abstract)' : ''}
+            {p.imageCaption ? `: ${p.imageCaption}` : ''}
+          </figcaption>
+        </figure>
       )}
       {p.description && (
         <section className="prose section">
+          <h2>Abstract</h2>
           <ReactMarkdown>{p.description}</ReactMarkdown>
+        </section>
+      )}
+      {p.keywords?.length > 0 && (
+        <section className="section">
+          <h2>Keywords</h2>
+          <div className="tags">
+            {p.keywords.map((k) => (
+              <span className="tag" key={k}>
+                {k}
+              </span>
+            ))}
+          </div>
         </section>
       )}
       {updates.length > 0 && (
